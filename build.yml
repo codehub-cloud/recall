@@ -1,0 +1,54 @@
+name: Build Recall Garden
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate platform folders
+        run: |
+          flutter create . --platforms=android --project-name recall_garden --org com.emilie
+          rm -rf test
+      - name: Name and permissions
+        run: |
+          sed -i 's/android:label="[^"]*"/android:label="Recall Garden"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recall-garden-android
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate platform folders
+        shell: bash
+        run: |
+          flutter create . --platforms=android,windows --project-name recall_garden --org com.emilie
+          rm -rf test
+          sed -i 's/L"recall_garden"/L"Recall Garden"/' windows/runner/main.cpp
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recall-garden-windows
+          path: build/windows/x64/runner/Release
